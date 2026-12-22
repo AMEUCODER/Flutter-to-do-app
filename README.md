@@ -2,7 +2,7 @@
 
 My first Flutter app: a simple to-do list.
 
-> **Status:** work in progress. `lib/main.dart` sets up the app (Material 3, teal theme) and opens a `TodoPage`, but `lib/task.dart` and `lib/todo_page.dart` are still empty, so the app does not run yet.
+> See [HOW_IT_WORKS.md](HOW_IT_WORKS.md) for a step-by-step walkthrough of how the code works.
 
 ## Planned features
 
@@ -25,18 +25,19 @@ Requires the [Flutter SDK](https://docs.flutter.dev/get-started/install).
 ```
 lib/
 ├── main.dart        # app entry point and theme
-├── task.dart        # Task model (empty)
-└── todo_page.dart   # to-do screen (empty)
+├── task.dart        # Task model and JSON serialization
+└── todo_page.dart   # to-do screen (list, add, complete, delete, persistence)
 test/
-└── widget_test.dart # default counter test from the Flutter template
+└── widget_test.dart # widget tests for adding, completing, and deleting tasks
+HOW_IT_WORKS.md      # beginner-friendly code walkthrough
 ```
 
 ## To do
 
-- [ ] Write the `Task` model in `lib/task.dart`
-- [ ] Build `TodoPage` in `lib/todo_page.dart` (list, add, complete, delete)
-- [ ] Save tasks locally, for example with `shared_preferences`
-- [ ] Replace the default counter test in `test/widget_test.dart` with tests for the to-do list
-- [ ] Check the dependencies in `pubspec.yaml` (the test imports `material_ui`, the app imports `flutter/material.dart`)
-- [ ] Update the `description` in `pubspec.yaml`
+- [x] Write the `Task` model in `lib/task.dart`
+- [x] Build `TodoPage` in `lib/todo_page.dart` (list, add, complete, delete)
+- [x] Save tasks locally, for example with `shared_preferences`
+- [x] Replace the default counter test in `test/widget_test.dart` with tests for the to-do list
+- [x] Check the dependencies in `pubspec.yaml` (`material_ui` + `shared_preferences`)
+- [x] Update the `description` in `pubspec.yaml`
 - [ ] Add a screenshot to this README once the app runs
