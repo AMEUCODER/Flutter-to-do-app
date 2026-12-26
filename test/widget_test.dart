@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_01/main.dart';
@@ -22,6 +22,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Buy milk'), findsOneWidget);
+    expect(find.text('1 left'), findsOneWidget);
     expect(find.text('No tasks yet. Add one above!'), findsNothing);
 
     // Mark the task as done.
@@ -32,6 +33,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<Checkbox>(checkboxFinder).value, isTrue);
+    expect(find.text('0 left'), findsOneWidget);
+    expect(find.text('Clear done'), findsOneWidget);
 
     // Delete the task.
     await tester.tap(find.byIcon(Icons.delete_outline));
@@ -39,5 +42,49 @@ void main() {
 
     expect(find.text('Buy milk'), findsNothing);
     expect(find.text('No tasks yet. Add one above!'), findsOneWidget);
+  });
+
+  testWidgets('Filter tasks and clear completed', (WidgetTester tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    // Add two tasks.
+    await tester.enterText(find.byType(TextField), 'Task 1');
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Task 2');
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 left'), findsOneWidget);
+
+    // Complete only Task 1.
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 left'), findsOneWidget);
+
+    // Filter by Active -> only Task 2 visible.
+    await tester.tap(find.text('Active'));
+    await tester.pumpAndSettle();
+    expect(find.text('Task 1'), findsNothing);
+    expect(find.text('Task 2'), findsOneWidget);
+
+    // Filter by Done -> only Task 1 visible.
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Task 1'), findsOneWidget);
+    expect(find.text('Task 2'), findsNothing);
+
+    // Clear done -> Task 1 removed, back to All shows Task 2 only.
+    await tester.tap(find.text('Clear done'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Task 1'), findsNothing);
+    expect(find.text('Task 2'), findsOneWidget);
+    expect(find.text('1 left'), findsOneWidget);
   });
 }

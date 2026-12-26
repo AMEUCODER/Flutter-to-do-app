@@ -5,7 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'task.dart';
 
-/// Main screen displaying the to-do input bar and list of tasks.
+/// Filter options for viewing tasks.
+enum TaskFilter { all, active, done }
+
+/// Main screen displaying the to-do input bar, filters, and list of tasks.
 class TodoPage extends StatefulWidget {
   const TodoPage({super.key});
 
@@ -19,6 +22,21 @@ class _TodoPageState extends State<TodoPage> {
   final List<Task> _tasks = [];
   final TextEditingController _controller = TextEditingController();
   bool _isLoading = true;
+  TaskFilter _filter = TaskFilter.all;
+
+  int get _remainingCount => _tasks.where((task) => !task.isDone).length;
+  int get _completedCount => _tasks.where((task) => task.isDone).length;
+
+  List<Task> get _filteredTasks {
+    switch (_filter) {
+      case TaskFilter.all:
+        return _tasks;
+      case TaskFilter.active:
+        return _tasks.where((task) => !task.isDone).toList();
+      case TaskFilter.done:
+        return _tasks.where((task) => task.isDone).toList();
+    }
+  }
 
   @override
   void initState() {
@@ -97,6 +115,13 @@ class _TodoPageState extends State<TodoPage> {
     _saveTasks();
   }
 
+  void _clearCompleted() {
+    setState(() {
+      _tasks.removeWhere((task) => task.isDone);
+    });
+    _saveTasks();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -107,7 +132,7 @@ class _TodoPageState extends State<TodoPage> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Row(
               children: [
                 Expanded(
@@ -130,9 +155,52 @@ class _TodoPageState extends State<TodoPage> {
               ],
             ),
           ),
+          if (_tasks.isNotEmpty) _buildFilterBar(),
           Expanded(
             child: _buildTaskList(),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          Wrap(
+            spacing: 6,
+            children: [
+              ChoiceChip(
+                label: const Text('All'),
+                selected: _filter == TaskFilter.all,
+                onSelected: (_) => setState(() => _filter = TaskFilter.all),
+              ),
+              ChoiceChip(
+                label: const Text('Active'),
+                selected: _filter == TaskFilter.active,
+                onSelected: (_) => setState(() => _filter = TaskFilter.active),
+              ),
+              ChoiceChip(
+                label: const Text('Done'),
+                selected: _filter == TaskFilter.done,
+                onSelected: (_) => setState(() => _filter = TaskFilter.done),
+              ),
+            ],
+          ),
+          const Spacer(),
+          Text(
+            '$_remainingCount left',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if (_completedCount > 0) ...[
+            const SizedBox(width: 4),
+            TextButton(
+              onPressed: _clearCompleted,
+              child: const Text('Clear done'),
+            ),
+          ],
         ],
       ),
     );
@@ -152,12 +220,26 @@ class _TodoPageState extends State<TodoPage> {
       );
     }
 
+    final visibleTasks = _filteredTasks;
+    if (visibleTasks.isEmpty) {
+      final message = _filter == TaskFilter.active
+          ? 'No active tasks.'
+          : 'No completed tasks yet.';
+      return Center(
+        child: Text(
+          message,
+          style: const TextStyle(fontSize: 16, color: Colors.grey),
+        ),
+      );
+    }
+
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: _tasks.length,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      itemCount: visibleTasks.length,
       itemBuilder: (context, index) {
-        final task = _tasks[index];
+        final task = visibleTasks[index];
         return Card(
+          key: ValueKey(task.id),
           margin: const EdgeInsets.only(bottom: 8),
           child: ListTile(
             leading: Checkbox(
