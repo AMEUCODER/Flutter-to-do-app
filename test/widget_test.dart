@@ -87,4 +87,29 @@ void main() {
     expect(find.text('Task 2'), findsOneWidget);
     expect(find.text('1 left'), findsOneWidget);
   });
+
+  testWidgets('Narrow screen does not overflow and meets a11y guidelines',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final handle = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Narrow screen task');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    } finally {
+      handle.dispose();
+    }
+  });
 }

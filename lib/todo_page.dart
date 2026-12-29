@@ -139,6 +139,7 @@ class _TodoPageState extends State<TodoPage> {
                   child: TextField(
                     controller: _controller,
                     decoration: const InputDecoration(
+                      labelText: 'New task',
                       hintText: 'Add a new task...',
                       border: OutlineInputBorder(),
                     ),
@@ -167,57 +168,85 @@ class _TodoPageState extends State<TodoPage> {
   Widget _buildFilterBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Row(
-        children: [
-          Wrap(
-            spacing: 6,
-            children: [
-              ChoiceChip(
-                label: const Text('All'),
-                selected: _filter == TaskFilter.all,
-                onSelected: (_) => setState(() => _filter = TaskFilter.all),
-              ),
-              ChoiceChip(
-                label: const Text('Active'),
-                selected: _filter == TaskFilter.active,
-                onSelected: (_) => setState(() => _filter = TaskFilter.active),
-              ),
-              ChoiceChip(
-                label: const Text('Done'),
-                selected: _filter == TaskFilter.done,
-                onSelected: (_) => setState(() => _filter = TaskFilter.done),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Text(
-            '$_remainingCount left',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          if (_completedCount > 0) ...[
-            const SizedBox(width: 4),
-            TextButton(
-              onPressed: _clearCompleted,
-              child: const Text('Clear done'),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Wrap(
+              spacing: 6,
+              children: [
+                ChoiceChip(
+                  label: const Text('All'),
+                  selected: _filter == TaskFilter.all,
+                  onSelected: (_) => setState(() => _filter = TaskFilter.all),
+                ),
+                ChoiceChip(
+                  label: const Text('Active'),
+                  selected: _filter == TaskFilter.active,
+                  onSelected: (_) =>
+                      setState(() => _filter = TaskFilter.active),
+                ),
+                ChoiceChip(
+                  label: const Text('Done'),
+                  selected: _filter == TaskFilter.done,
+                  onSelected: (_) => setState(() => _filter = TaskFilter.done),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    '$_remainingCount left',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                if (_completedCount > 0) ...[
+                  const SizedBox(width: 4),
+                  TextButton(
+                    onPressed: _clearCompleted,
+                    child: const Text('Clear done'),
+                  ),
+                ],
+              ],
             ),
           ],
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyMessage(String message) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 16,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildTaskList() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(semanticsLabel: 'Loading tasks'),
+      );
     }
 
     if (_tasks.isEmpty) {
-      return const Center(
-        child: Text(
-          'No tasks yet. Add one above!',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
-        ),
-      );
+      return _buildEmptyMessage('No tasks yet. Add one above!');
     }
 
     final visibleTasks = _filteredTasks;
@@ -225,13 +254,10 @@ class _TodoPageState extends State<TodoPage> {
       final message = _filter == TaskFilter.active
           ? 'No active tasks.'
           : 'No completed tasks yet.';
-      return Center(
-        child: Text(
-          message,
-          style: const TextStyle(fontSize: 16, color: Colors.grey),
-        ),
-      );
+      return _buildEmptyMessage(message);
     }
+
+    final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -241,26 +267,24 @@ class _TodoPageState extends State<TodoPage> {
         return Card(
           key: ValueKey(task.id),
           margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            leading: Checkbox(
-              value: task.isDone,
-              onChanged: (_) => _toggleTask(task),
-            ),
+          child: CheckboxListTile(
+            controlAffinity: ListTileControlAffinity.leading,
+            value: task.isDone,
+            onChanged: (_) => _toggleTask(task),
             title: Text(
               task.title,
               style: task.isDone
-                  ? const TextStyle(
+                  ? TextStyle(
                       decoration: TextDecoration.lineThrough,
-                      color: Colors.grey,
+                      color: mutedColor,
                     )
                   : null,
             ),
-            trailing: IconButton(
+            secondary: IconButton(
               icon: const Icon(Icons.delete_outline),
-              tooltip: 'Delete task',
+              tooltip: 'Delete ${task.title}',
               onPressed: () => _deleteTask(task.id),
             ),
-            onTap: () => _toggleTask(task),
           ),
         );
       },
